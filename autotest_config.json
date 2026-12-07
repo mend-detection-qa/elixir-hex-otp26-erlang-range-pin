@@ -1,0 +1,219 @@
+{
+  "description": "SCA-5567: .whitesource versioning erlang range '>=26 <28' (+ elixir 1.16.2)",
+  "version": 1.14,
+  "base_config": {
+    "_comment_branch": "Optional. Branch name to scan inside the forked probe repo. The branch must already exist in the source probe repo (manually committed). When set, the .whitesource trigger commit and the security check run on this branch instead of the default branch; all validations stay scoped to the resulting commit. If .whitesource is missing on the feature branch, it is copied from the default branch as the trigger commit. When null or omitted, the default-branch flow runs unchanged. Cleanup is handled by the existing fork-deletion hook. Example: 'qa-feature-branch'.",
+    "private_registry": false,
+    "_comment_private_registry": "Optional master gate for private-registry credential injection. Options: true | false. Default: false. When true, the framework resolves every id in 'registries' against src/configs/private_registry_config.json, reads each credential from the environment variable that catalog names, PGP-encrypts it for the GitHub organization the fork lands in, and writes the .whitesource 'hostRules' block into the fork as part of the commit that triggers the scan. The probe itself therefore ships NO credentials and works in every environment -- no per-org probe clone with a hand-encrypted ciphertext. When false or omitted, nothing happens.",
+    "registries": [],
+    "_comment_registries": "Required when 'private_registry' is true (an empty list is an error, not a no-op -- a private-registry probe that scans without credentials resolves nothing and looks like a Mend product bug). List of registry ids defined in src/configs/private_registry_config.json. Each id becomes one hostRules entry. Example: ['nexus_qa_npm']. Unknown ids, unset credential variables, and Dev Platform environments (ghc_dev_dp / ghc_staging_dp, which ignore .whitesource entirely) all fail loudly before the fork.",
+    "_comment_psb_hooks": "Optional (v1.13, SCA-7573). NOT in this template on purpose: the template is also the runtime default config, and a psb_hooks section turns a probe into a hook test. Shape: \"psb_hooks\": {\"bundles\": [\"psb-hook-<name>\"], \"require_ran\": true, \"expected_exit_code\": 0}. Each bundle is a repo mend-detection-qa/psb-hook-<name> holding bundle.json (entrypoint, interpreter, pm (default common), stage (pre-build|post-build), order) and a bundle/ folder. Before the fork the framework reads every bundle repo; then it installs the bundles into the env's hooks repo (repo_service_config.json psb_hooks.repo) for this ONE scan and always resets the hooks repo afterwards. The installed wrapper runs a bundle only for a scanned repo whose own autotest_config.json lists it here -- this list is the opt-in, no marker file. After the scan, one 'PSB hook ran: <bundle>' check per bundle proves from the scanner log that it ran and exited with expected_exit_code (default 0; a probe for a hook's failure path, e.g. the shaded-jar hook rolling back, sets 1). require_ran (default true): a bundle that did not run aborts the test as a system issue (HooksNotExecutedError) with the reason; false records a failed check instead. expected_not_run (SCA-7575, default []): bundles from the list above that are installed but must NOT run in this scan (hooks skipped via skipScanningStage.hooks, or a PM-folder hook on another PM's project) -- one 'PSB hook not run: <bundle>' check each, passing only if the wrapper never executed; require_ran / expected_exit_code apply to the other bundles only. Envs without a hooks repo skip hook tests. Every OTHER test on an env with a hooks repo gets scanSettings.skipScanningStage.hooks in its trigger commit.",
+    "validate_scan_output": true,
+    "_comment_validate_scan_output": "Whether to validate the scan output/exit code. Options: true | false. Default: true",
+    "scan_output": {
+      "_comment_security_scan_report_conclusion": "Optional. Expected scan report conclusion. Options: 'success' | 'failure'. This validates the security scan result status. If not provided, this check will not be performed.",
+      "total_libs_scanned": {
+        "gte": 9
+      },
+      "_comment_total_libs_scanned": "Optional. Expected number of libraries scanned with comparison operator. Validates that the scan processed libraries. If not provided, this check will not be performed.",
+      "expected_messages": [],
+      "_comment_expected_messages": "Optional. List of messages to validate in security check output/summary with severity levels. Each entry should have 'operator' (eq, regex, contains, or not_contains -- the message must be ABSENT, case-insensitive; never turns strictMode on and takes no scan_details_report; SCA-7575), 'value' (string or regex pattern), and 'level' (info, error, or warning). If not provided, this check will not be performed.",
+      "_comment_expected_messages_info": "Level 'info': Standard message validation. Example: {'operator': 'contains', 'value': 'Security Check found', 'level': 'info'} or {'operator': 'regex', 'value': 'Total libraries.*scanned', 'level': 'info'}",
+      "_comment_expected_messages_error": "Level 'error': For negative test cases. Scanner logs are automatically attached to Report Portal. Example: {'operator': 'contains', 'value': 'Oops! An error occurred', 'level': 'error'}",
+      "_comment_expected_messages_warning": "Level 'warning': Validates warning messages with optional scan_details_report. .whitesource strictMode is automatically set to 'warning'. scan_details_report fields (filePath, description, details) support both regex patterns and substring matching. All scan_details_report fields are optional. Example without scan details: {'operator': 'regex', 'value': 'Scan Warnings: The scan completed with warnings.*', 'level': 'warning'}. Example with scan details: {'operator': 'regex', 'value': 'Scan Warnings: The scan completed with warnings.*', 'level': 'warning', 'scan_details_report': {'filePath': '.*/service-b/pyproject.toml', 'description': 'One or more of the installations failed', 'details': 'mend dependency.*does not support.*UV versions.*0.4.30'}}"
+    },
+    "validate_dependency_tree": true,
+    "_comment_validate_dependency_tree": "Whether to validate the dependency tree. Options: true | false. Default: true",
+    "dependency_tree": {
+      "check_dependency_tree_detection_status": true,
+      "_comment_check_dependency_tree_detection_status": "Whether to check if dependency tree was successfully detected. Options: true | false. Default: true",
+      "check_update_request_sca_results": false,
+      "_comment_check_update_request_sca_results": "Whether to validate extraProperties.scaResults from the update request. Parses scaResults as JSON and asserts: (1) totalFail is empty {}, (2) no results entry has level 'ERROR'. Options: true | false. Default: false",
+      "check_system_paths": false,
+      "_comment_check_system_paths": "Whether to validate that every dependency (direct and transitive, recursive) has a non-empty systemPath field. Fires independently of any other flag whenever true. Options: true | false. Default: false.",
+      "expected_total_dependencies_number": {
+        "gte": 9
+      },
+      "expected_direct_dependencies_number": {
+        "eq": 2
+      },
+      "expected_transitive_dependencies_number": {
+        "gte": 7
+      },
+      "_comment_expected_dependencies_number": "Optional. Expected number of dependencies with comparison operator. Operators: gt (>), gte (>=), lt (<), lte (<=), eq (==). If not provided, this check will not be performed.",
+      "direct_dependencies_names_list": {
+        "eq": [
+          "phoenix",
+          "plug"
+        ]
+      },
+      "transitive_dependencies_names_list": {
+        "contains": [
+          "mime",
+          "phoenix_pubsub",
+          "phoenix_template",
+          "plug_crypto",
+          "telemetry",
+          "websock",
+          "websock_adapter"
+        ]
+      },
+      "_comment_dependencies_names_list": "Optional. Check specific libraries in direct dependencies. Operators: eq (==), contains (all items from expected list in actual), in(all items from actual list in expected), nin(actual list does not contain provided libs). If not provided, this check will not be performed.",
+      "direct_dependencies_names_list_group_id": {
+        "contains": []
+      },
+      "transitive_dependencies_names_list_group_id": {
+        "contains": []
+      },
+      "_comment_dependencies_names_list_group_id": "Optional. Like direct/transitive_dependencies_names_list but matches against the dependency's groupId field instead of artifactId. For npm-family ecosystems (bun/npm/yarn/pnpm) Mend emits the clean package name (e.g. 'hono', '@hono/zod-validator') in groupId while artifactId carries the version-embedded tarball filename (e.g. 'hono-4.12.27.tgz'). Use these fields when the artifactId-based validators produce false-negative FAILs on bun/npm/yarn/pnpm scans. Operators: eq (==), contains (all items from expected list in actual), in (all items from actual list in expected), nin (actual list does not contain provided libs). If not provided, this check will not be performed.",
+      "expected_package_managers": {
+        "contains": [
+          "hex"
+        ]
+      },
+      "_comment_expected_package_managers": "Optional. Validate scanSummaryInfo.packageManagers list (values normalised to lowercase). Operators: eq (exact match), contains (actual has all expected), in (actual is subset of expected), nin (actual has none of expected). Example: {'contains': ['npm', 'maven']}. If not provided, this check will not be performed.",
+      "validate_agent_versions": true,
+      "expected_agent_version": "",
+      "expected_plugin_version": "",
+      "_comment_agent_versions": "Optional. Expected agent and plugin versions. If not provided, this check will not be performed.",
+      "validate_mend_tags": false,
+      "_comment_validate_mend_tags": "Whether to validate project tags from Mend Platform BFF API against update request extraProperties. Options: true | false. Default: false. When true, calls the BFF projects/summaries endpoint and cross-validates sourceUrl, repoId, CTX, commitId, repoFullName tags against extraProperties (owner, commitId, branchName, repository).",
+      "validate_checksums": false,
+      "_comment_validate_checksums": "Whether to validate SHA1 checksums of dependencies. Options: true | false. Default: false. When true, runs the checks configured in checksums_config.",
+      "checksums_config": {
+        "check_sha1_not_empty": false,
+        "_comment_check_sha1_not_empty": "Validate that all dependencies have non-empty sha1 and/or checksums.SHA1 fields. Catches missing SHA1 values. Options: true | false. Default: false",
+        "check_sha1_format": false,
+        "_comment_check_sha1_format": "Validate that all SHA1 values are valid 40-character lowercase hex strings. Catches malformed SHA1 values. Options: true | false. Default: false",
+        "check_sha1_consistency": false,
+        "_comment_check_sha1_consistency": "Validate that dep.sha1 matches dep.checksums.SHA1 when both are present. Catches internal inconsistencies. Options: true | false. Default: false",
+        "check_checksums_by_formula": false,
+        "_comment_check_checksums_by_formula": "Recompute SHA1/additionalSha1 using the known per-PM formula and compare against actual values. Supported types: SWIFT (groupId_commit_SWIFT / groupId_version_SWIFT), NPM/YARN (name_version_NPM), PYTHON (name_version_PYTHON), JAVA/MAVEN/GRADLE (groupId_artifactId_version_JAVA), GO (artifactId_versionOrCommit_GO), NUGET/PAKET (_NUGET), CRATE, RUBY, PHP, COCOAPODS, PUB, CABAL, HEX, OPAM, CONDA, R. Options: true | false. Default: false",
+        "expected_dependency_checksums": [],
+        "_comment_expected_dependency_checksums": "Optional. List of specific dependencies with expected SHA1 values. Each entry: {'artifactId': 'pkg-name', 'version': '1.0.0', 'expected_sha1': '<40-char-hex>', 'expected_sha1_other_platform': '<40-char-hex>'}. Version is optional (matches any version if empty). Catches SHA1 regression when scanner changes checksum computation (see TKA-10186). If not provided, this check will not be performed."
+      },
+      "expected_dependency_pairs": [
+        {
+          "artifactId": "phoenix",
+          "version": "1.8.7"
+        },
+        {
+          "artifactId": "plug",
+          "version": "1.19.2"
+        }
+      ],
+      "_comment_expected_dependency_pairs": "Optional. List of specific dependencies asserted as {artifactId, version} PAIRS. Each entry: {'artifactId': '<exact-string>', 'version': '<exact-string>', 'groupId': '<optional-string>'}. PM-agnostic identity check that solves the cross-PM artifactId-format problem \u2014 pip emits filename form ('urllib3-1.26.18-py2.py3-none-any.whl', contains version) while uv/poetry emit PEP 503 name only ('urllib3', no version). Single-string assertions like transitive_dependencies_names_list can't distinguish urllib3@1.26.18 from urllib3@2.7.0 on uv because the name is identical; this check binds version with artifactId so the version is load-bearing on every PM. Optional 'groupId' is validated ONLY when explicitly provided (groupId can legitimately be empty in some Mend outputs \u2014 never enforced by default). NO SHA1 involvement (use expected_dependency_checksums for hash integrity \u2014 the two checks are independent). Fires whenever the list is non-empty; no separate toggle. If not provided, this check will not be performed.",
+      "expected_dependency_files": [],
+      "_comment_expected_dependency_files": "Optional. Binds a dependency to the manifest file that should have declared it \u2014 catches manifest-attribution bugs (TKA-10514 / SCA-5831) where two STANDALONE projects with IDENTICAL coordinates caused every dependency's dependencyFile to collapse onto whichever manifest was scanned first. expected_dependency_pairs and check_system_paths CANNOT detect this: both dependency versions are present in the tree (pairs passes) and dependencyFile is merely non-empty (system-paths passes) \u2014 only the attribution is wrong. Each entry: {'artifactId': '<exact-string>' (required), 'dependency_file_endswith': '<path-suffix>' (required), 'version': '<optional-string>', 'groupId': '<optional-string>'}. version/groupId narrow WHICH dependency is being asserted about (matched only when provided). 'dependency_file_endswith' is matched as a trailing-path SUFFIX, never full-path equality \u2014 dependencyFile is an absolute path rooted in the scan runner's ephemeral workspace and differs every run, so an ABSOLUTE PATH MUST NOT be used here. Both the actual dependencyFile and the expected suffix are normalised ('\\\\' -> '/', leading '/' stripped) before comparing, so a Windows-produced path still matches a forward-slash suffix. Example: {'artifactId': 'angus-mail', 'version': '2.0.3', 'dependency_file_endswith': 'quarkus/async-service/pom.xml'}. Fires whenever the list is non-empty; no separate toggle. If not provided, this check will not be performed.",
+      "validate_maven_purl": false,
+      "_comment_validate_maven_purl": "Opt-in (default false). When true, validates that each MAVEN dep has a non-empty purl matching 'pkg:maven/<groupId>/<artifactId>@<version>' with the correct '?classifier=<value>' qualifier when the dep has a classifier field. Gated by this field in the dependency_tree object \u2014 set to true on Maven probes to enable the check.",
+      "maven_dependencies_with_classifier": null,
+      "_comment_maven_dependencies_with_classifier": "Optional. Validate that specific Maven dependencies carry the expected classifier values. Only runs when explicitly provided (null or absent means disabled). Operators: 'contains' (every expected entry must exist in actual; extra classifier deps are allowed), 'eq' (the full set of (artifactId, classifier) pairs with a classifier must match exactly). Example (contains): {'contains': {'lwjgl': 'natives-linux'}}. Example (eq): {'eq': {'lwjgl': 'natives-linux', 'javafx-controls': 'linux'}}.",
+      "expected_partial_scan_error": null,
+      "_comment_expected_partial_scan_error": "Optional (SCA-6686). Expectation over extraProperties.partialScanError -- the comma-joined list of package managers whose resolution FAILED during the scan. Only runs when explicitly provided (null or absent means disabled). This is the only assertion that reads whether the scan ITSELF failed rather than what it found: a scan whose private-registry credentials never applied produces an empty-but-clean tree that every counts/names check happily accepts as 'this project has no dependencies'. Operators: 'present' (some package manager failed; package_managers not required), 'absent' (none failed), 'contains' (every named package manager is listed as failed; extra failures allowed), 'eq' (the set of failing package managers is exactly the named set). 'contains' and 'eq' REQUIRE a non-empty package_managers list -- an empty list would pass vacuously forever. Matching ignores case and surrounding whitespace. Example: {'operator': 'contains', 'package_managers': ['maven']}."
+    },
+    "validate_vulnerabilities_table": true,
+    "_comment_validate_vulnerabilities_table": "Whether to validate the vulnerabilities table. Options: true | false. Default: true",
+    "vulnerabilities_table": {
+      "check_vulnerabilities_table_structure": true,
+      "expected_total_vulnerabilities_number": {
+        "gte": 0
+      },
+      "vulnerabilities_ids_list": {
+        "contains": []
+      },
+      "_comment_ids_names_list": "Optional. Check specific libs ids (WS-2018-0111, CVE-2021-44906). Operators: eq (==), contains (all items from expected list in actual), in(all items from actual list in expected), nin(actual list does not contain provided libs). If not provided, this check will not be performed.",
+      "vulnerabilities_names_list": {
+        "contains": []
+      },
+      "_comment_vulnerabilities_names_list": "Optional. Check specific libs names (minimist-0.0.8.tgz). Operators: eq (==), contains (all items from expected list in actual), in(all items from actual list in expected), nin(actual list does not contain provided libs). If not provided, this check will not be performed."
+    },
+    "validate_scanner_logs": true,
+    "_comment_validate_scanner_logs": "Whether to validate scanner logs. Options: true | false. Default: false",
+    "logs": {
+      "check_scanner_logs": true,
+      "_comment_check_scanner_logs": "Whether to check scanner logs and attach them to Report Portal. Options: true | false. Default: true",
+      "detect_secrets": false,
+      "_comment_detect_secrets": "Whether to scan scanner logs for leaked secrets (API tokens, passwords, private keys, etc.). Options: true | false. Default: false. When true, runs TWO checks: (1) Yelp's detect-secrets (Apache 2.0, pure Python \u2014 high-entropy and keyword plugins disabled to avoid false positives on scan context-ids, temp paths, and fork-repo names; AWS/JWT/GitHub/Slack/private-key detectors remain active). (2) Claude agentic check via the Anthropic API \u2014 requires ANTHROPIC_API_KEY; if the key is missing, the SDK is not installed, or the API call fails, this sub-check is skipped with a warning (never fails the test). All found secret values are redacted (first 4 + last 4 chars) before logging; raw values never appear in output. Runs independently of validate_scanner_logs. Skipped on GHE environments.",
+      "check_external_logs": false,
+      "_comment_check_external_logs": "Whether to fetch and validate the EXTERNAL scanner log file (text format) separately from the regular scanner logs. Options: true | false. Default: false. When true, calls the existing internal/v1.0 endpoint with requestType=getScannerLogFile to retrieve the external log (the .log file referenced by `externalLogPath = /scanner-logs/external_<ctx>_<scan_ctx>.log`), keeps it isolated from the regular scanner log content, and asserts (by default) that the log contains the canonical timestamped pattern: `^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d{3}/UTC \\[(INFO|DEBUG|WARN|ERROR)\\] [\\w.$]+ ` (date-time/UTC, log level, fully qualified Java class).",
+      "expected_log_lines": [],
+      "_comment_expected_log_lines": "Optional. List of log lines to validate. Each entry should have an 'operator' ('eq' substring match, 'regex' pattern match, or 'ne' substring NOT-contains) and 'value' (string or regex pattern). 'ne' is a negative assertion: validation passes when the substring is absent from every log line. Example: [{'operator': 'eq', 'value': 'Python version: 3.11'}, {'operator': 'regex', 'value': 'Python version: \\d+\\.\\d+'}, {'operator': 'ne', 'value': 'Operation succeeded engine=AI'}]. If not provided, only log attachment will be performed."
+    },
+    "validate_reachability": false,
+    "_comment_validate_reachability": "Whether to validate reachability analysis. Options: true | false. Default: false. When enabled, .whitesource file will be automatically updated to set enableReachability: true if needed.",
+    "reachability": {
+      "check_reachability_status": true,
+      "_comment_check_reachability_status": "Whether to check if reachability analysis was successfully performed. Options: true | false. Default: true",
+      "validate_issues": false,
+      "_comment_validate_issues": "Whether to validate GitHub issues created for reachable vulnerabilities. Options: true | false. Default: false. When enabled, issues will be automatically enabled on the repository if not already enabled. Validates: issue labels, body format (library name, CVE, paths, commit SHA), title format, state, and author. NOTE: If no issues are found in the reachability table, the test will show a WARNING (not fail) in the summary table, as this may be expected behavior.",
+      "expected_reachable_cves": {
+        "contains": []
+      },
+      "_comment_expected_reachable_cves": "Optional. List of CVE IDs expected to be marked as reachable. Operators: eq (==) - exact match of the list, contains (all items from expected list in actual), in (all items from actual in expected), nin (actual does not contain expected). Example: {'contains': ['CVE-2021-44906', 'CVE-2022-12345']}. If not provided, this check will not be performed.",
+      "expected_unreachable_cves": {
+        "contains": []
+      },
+      "_comment_expected_unreachable_cves": "Optional. List of CVE IDs expected to be marked as unreachable. Operators: eq (==) - exact match of the list, contains (all items from expected list in actual), in (all items from actual in expected), nin (actual does not contain expected). Example: {'contains': ['CVE-2020-11111']}. If not provided, this check will not be performed.",
+      "expected_reachable_libraries": {
+        "contains": []
+      },
+      "_comment_expected_reachable_libraries": "Optional. List of libraries with their reachable vulnerabilities. Each entry should have 'library_name' and 'vulnerabilities' (list of CVE IDs). Operators: eq (==) - exact match, contains (all expected libraries found in actual). Example: {'contains': [{'library_name': 'loader-utils-1.4.0.tgz', 'vulnerabilities': ['CVE-2022-37601']}]}. If not provided, this check will not be performed.",
+      "expected_unreachable_libraries": {
+        "contains": []
+      },
+      "_comment_expected_unreachable_libraries": "Optional. List of libraries with their unreachable vulnerabilities. Each entry should have 'library_name' and 'vulnerabilities' (list of CVE IDs). Operators: eq (==) - exact match, contains (all expected libraries found in actual). Example: {'contains': [{'library_name': 'loader-utils-2.0.0.tgz', 'vulnerabilities': ['CVE-2022-37603']}]}. If not provided, this check will not be performed.",
+      "expected_total_reachable_count": {
+        "gte": 0
+      },
+      "_comment_expected_total_reachable_count": "Optional. Expected number of reachable CVEs with comparison operator. Operators: gt (>), gte (>=), lt (<), lte (<=), eq (==). Example: {'gte': 1} or {'eq': 5}. If not provided, this check will not be performed.",
+      "expected_total_unreachable_count": {
+        "gte": 0
+      },
+      "_comment_expected_total_unreachable_count": "Optional. Expected number of unreachable CVEs with comparison operator. Operators: gt (>), gte (>=), lt (<), lte (<=), eq (==). Example: {'gte': 0}. If not provided, this check will not be performed.",
+      "expected_reachability_traces": [],
+      "_comment_expected_reachability_traces": "Optional. List of reachability traces to validate. Each entry should have 'cve_id' (CVE to check), 'operator' (contains or regex), and 'expected_trace_pattern' (pattern to match in trace). Example: [{'cve_id': 'CVE-2021-44906', 'operator': 'contains', 'expected_trace_pattern': 'minimist'}, {'cve_id': 'CVE-2022-12345', 'operator': 'regex', 'expected_trace_pattern': 'module.*function.*line'}]. If not provided, trace validation will not be performed.",
+      "expected_analysis_coverage": null,
+      "_comment_expected_analysis_coverage": "Optional (SCA-6682). Validates WHICH languages the reachability engine actually analyzed vs. skipped (parsed from the scanner log, with a dependency-tree fallback when the log is unavailable/unusable), and that every analyzed dependency's verdict status is well-formed. Omit (null) to disable. 'analyzed_languages' / 'skipped_languages': optional {operator: [languages]} using eq/contains/in/nin, language keys: java, javascript (aliases: js), python, dotnet (aliases: csharp), cpp (aliases: c). 'check_verdict_status' (bool, default true): every dependency with a vulnerabilityAnalysisResult must have vulnerableElementsStatus == 'SUCCESS' for every CVE, and the vulnerableElementsStatus key set must equal the vulnerableElements key set. Note: skipped_languages can only be proven from the scanner log -- when the log is unavailable/unusable and the dependency-tree fallback is used instead, a skipped_languages expectation reports a WARNING (not a silent pass or a hard failure) rather than asserting something that cannot be verified. A java-related failure is reported as a WARNING instead of a FAILURE when the scanner log shows Maven Central throttling (429 / Too Many Requests) -- a known infra condition, not a product defect. Example: {'analyzed_languages': {'contains': ['java']}, 'skipped_languages': {'contains': ['javascript']}, 'check_verdict_status': true}."
+    },
+    "validate_project_contributors": true,
+    "_comment_validate_project_contributors": "Whether to validate project contributors information. Options: true | false. Default: true. When enabled, validates contributions object from dependency tree scan results.",
+    "contributors": {
+      "check_contributors_structure": true,
+      "_comment_check_contributors_structure": "Whether to validate basic contributors structure. Always performs basic checks: contributions not empty, repository link is valid (not empty), contributingDevelopers array not empty, each developer has email and commits >= 1. Options: true | false. Default: true",
+      "expected_contributors": [],
+      "_comment_expected_contributors": "Optional. Expected contributors email validation rules. Each email must match at least one rule. Supports 'eq' for exact match and 'regex' for pattern matching. Single rule: {'regex': '.*@mend.io'}. Multiple rules: [{'regex': '.*@mend.io'}, {'regex': '.*@whitesource.com'}, {'eq': 'external@example.com'}]. Empty [] or {} means no email validation. Each contributor email must match at least ONE of the provided rules.",
+      "expected_min_commits": {
+        "gte": 1
+      },
+      "_comment_expected_min_commits": "Optional. Expected minimum number of commits per contributor with comparison operator. Operators: gt (>), gte (>=), lt (<), lte (<=), eq (==). Default: {'gte': 1}. If not provided, only checks commits >= 1.",
+      "expected_total_contributors": {},
+      "_comment_expected_total_contributors": "Optional. Expected total number of contributors with comparison operator. Operators: gt (>), gte (>=), lt (<), lte (<=), eq (==). Example: {'gte': 1} or {'eq': 5}. If not provided, this check will not be performed."
+    },
+    "validate_feature_branch_isolation": false,
+    "_comment_validate_feature_branch_isolation": "Master gate for feature-branch ('soft run') scan-isolation validation (SCA-6738). Options: true | false. Default: false. Only meaningful together with 'branch': a feature-branch scan must attach to the SAME GH_<repo> project as the base branch while leaving that project's data (statistics, KPIs) untouched. The framework snapshots the Mend project BEFORE the feature-branch trigger commit and again AFTER the scan completes, then diffs the two. When 'branch' is not set there is no soft run to isolate and the whole family is skipped (recorded as a warning, never a silent pass).",
+    "feature_branch_isolation": {
+      "check_same_project": true,
+      "_comment_check_same_project": "Whether to assert the feature-branch scan attached to the same Mend project (same uuid and name) as the base-branch scan, and that no additional project was created for the branch. Options: true | false. Default: true.",
+      "check_project_unchanged": true,
+      "_comment_check_project_unchanged": "Whether to assert the project payload is byte-identical before vs after the feature-branch scan across every leaf field (lastScan.lastScanTime, tags[commitId], generalStatistics.*, vulnerabilities.*, outdatedLibraries.*, scaReachableVulnerabilities.*, ...). Options: true | false. Default: true. Two consecutive reads with no scan between them were verified identical across all 273 leaves, so a whole-payload diff is intentional: a hand-picked field list would silently miss a field the platform starts mutating later.",
+      "ignored_fields": [],
+      "_comment_ignored_fields": "Optional. Leaf paths to exclude from the before/after diff, as dotted paths matching the flattened payload (e.g. 'lastScan.lastScanTime', 'tags[commitId]', 'generalStatistics.libraries'). Default: [] (nothing ignored) -- the escape hatch for a field the platform later makes volatile, NOT a way to silence a real isolation violation."
+    },
+    "validate_hooks": false,
+    "_comment_validate_hooks": "Master gate for PSB hook execution as Mend reports it (v1.14, SCA-7575). Options: true | false. Default: false. Reads the per-hook SCA-Results (stage HOOKS: success, level, resType) from the scanner log's SCA_RESULTS_JSON record -- the update request keeps only the per-stage counts. Never passes silently: no scanner log, a log without SCA_RESULTS_JSON, or an empty expected_hooks list is a FAIL. A failed hook does NOT set partialScanError (the wrapper's per-PM flag); the Repo side shows it in the check run under strictMode ('Scan Warnings' + a 'Running the pre-scan hooks' row) -- assert that with scan_output.expected_messages. Usually paired with psb_hooks (which installs the hook), but also works on any env whose hooks repo already holds hooks.",
+    "hooks": {
+      "expected_hooks": [
+        {
+          "pm": "common",
+          "stage": "pre-build",
+          "hook": "50_qa_psb-hook-example.sh",
+          "outcome": "ran_success"
+        }
+      ],
+      "_comment_expected_hooks": "One check per entry. Selector (each optional; left out = any): pm ('common' or a PM folder such as 'npm', 'maven' -- the <pm> in hooks/<pm>/<stage>/), stage ('pre-build' | 'post-build'), hook (the script file name; a psb_hooks bundle is installed as NN_qa_<bundle>.sh, NN = bundle.json order). outcome: 'ran_success' (at least one selected hook ran and every selected run succeeded) | 'ran_failed' (at least one selected run failed) | 'not_ran' (no selected hook ran -- e.g. {\"outcome\": \"not_ran\"} alone = no hook ran at all, for skipScanningStage.hooks / MEND_SCA_SKIP_HOOKS). severity: 'info' | 'warning' | 'error', the level each failed run must carry; default 'warning' for ran_failed (Mend reports a hook failure as WARN / HOOK_FAILURE); not allowed with not_ran.",
+      "check_update_request_totals": true,
+      "_comment_check_update_request_totals": "Whether to assert the update request's extraProperties.scaResults totalSuccess.HOOKS / totalFail.HOOKS equal the succeeded / failed hook runs in the scanner log. Options: true | false. Default: true. Needs a fetched dependency tree (validate_dependency_tree on); otherwise it is a FAIL telling you to turn one of the two off."
+    }
+  }
+}

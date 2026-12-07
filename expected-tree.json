@@ -1,0 +1,121 @@
+{
+  "schema_version": "1.1",
+  "pm": "hex",
+  "pm_version_tested": "2.0",
+  "pm_version_under_test": "2.0.6",
+  "source_file": "https://github.com/mend-detection-qa/elixir-hex-latest-otp26/blob/main/mix.exs",
+  "root": {
+    "name": "latest_otp26_probe",
+    "version": "0.1.0",
+    "dependencies": [
+      "phoenix",
+      "plug"
+    ]
+  },
+  "packages": {
+    "phoenix": {
+      "version": "1.8.7",
+      "source": "registry",
+      "group": "main",
+      "optional": false,
+      "dependencies": [
+        "phoenix_pubsub",
+        "phoenix_template",
+        "plug",
+        "plug_crypto",
+        "telemetry",
+        "websock_adapter"
+      ]
+    },
+    "plug": {
+      "version": "1.19.2",
+      "source": "registry",
+      "group": "main",
+      "optional": false,
+      "dependencies": [
+        "mime",
+        "plug_crypto",
+        "telemetry"
+      ]
+    },
+    "phoenix_pubsub": {
+      "version": "2.2.0",
+      "source": "registry",
+      "group": "main",
+      "optional": false,
+      "dependencies": []
+    },
+    "phoenix_template": {
+      "version": "1.0.4",
+      "source": "registry",
+      "group": "main",
+      "optional": false,
+      "dependencies": []
+    },
+    "plug_crypto": {
+      "version": "2.1.1",
+      "source": "registry",
+      "group": "main",
+      "optional": false,
+      "dependencies": []
+    },
+    "telemetry": {
+      "version": "1.4.2",
+      "source": "registry",
+      "group": "main",
+      "optional": false,
+      "dependencies": []
+    },
+    "websock_adapter": {
+      "version": "0.5.9",
+      "source": "registry",
+      "group": "main",
+      "optional": false,
+      "dependencies": [
+        "plug",
+        "websock"
+      ]
+    },
+    "websock": {
+      "version": "0.5.3",
+      "source": "registry",
+      "group": "main",
+      "optional": false,
+      "dependencies": []
+    },
+    "mime": {
+      "version": "2.0.7",
+      "source": "registry",
+      "group": "main",
+      "optional": false,
+      "dependencies": []
+    }
+  },
+  "warnings": [
+    "This probe targets mix/elixir 1.16.2 / OTP 26.2.5 (per .tool-versions intent). OTP 26 ships the :json stdlib module; phoenix declares :jason as optional: true and no other dependency requires it, so jason is intentionally absent from mix.lock and from this tree.",
+    "pm_version_under_test 2.0.6 is the Hex CLI version used when the lockfile was generated (Wave 3 flagship convention). pm_version_tested 2.0 is the Mend resolver keyword."
+  ],
+  "summary": {
+    "total_packages": 9,
+    "direct_dependencies": 2,
+    "transitive_dependencies": 7,
+    "groups_included": [
+      "main"
+    ],
+    "sources_used": [
+      "registry"
+    ],
+    "local_packages": 0,
+    "resolver_notes": [
+      "jason is ABSENT: phoenix 1.8.7 declares {:jason, '~> 1.0', optional: true}; no other package requires it; the project relies on OTP 26 :json stdlib. jason has no mix.lock entry and must NOT appear in the tree.",
+      "All 9 lockfile entries are 6-tuples (Hex 2.x shape): {registry, package_name, version, inner_checksum, [build_tools], [deps], repo, outer_checksum}.",
+      "plug 1.19.2: declared both as a direct dep ({:plug, '~> 1.16'}) and as a transitive dep of phoenix and websock_adapter. Appears as a direct node at top level; also listed under phoenix and websock_adapter children.",
+      "plug_crypto 2.1.1: transitive via both phoenix and plug; single entry deduped in packages map.",
+      "telemetry 1.4.2: transitive via both phoenix and plug; built with rebar3 (Erlang) but is a standard hexpm package — source: registry.",
+      "phoenix_template 1.0.4: optional dep phoenix_html is NOT in mix.lock; dependencies list is empty.",
+      "websock_adapter 0.5.9: optional deps bandit and plug_cowboy are NOT in mix.lock and absent from the tree.",
+      "mime 2.0.7: transitive-only, reaches tree via plug -> mime.",
+      "bandit is absent from mix.lock (optional in both phoenix and websock_adapter); plug_cowboy absent (optional in both); phoenix_view absent (optional in phoenix)."
+    ]
+  }
+}

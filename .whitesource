@@ -1,0 +1,12 @@
+{
+  "scanSettings": {
+    "configMode": "AUTO",
+    "configExternalURL": "",
+    "projectToken": "",
+    "baseBranches": [],
+    "versioning": {
+      "elixir": "1.16.2",
+      "erlang": ">=26 <28"
+    }
+  }
+}
