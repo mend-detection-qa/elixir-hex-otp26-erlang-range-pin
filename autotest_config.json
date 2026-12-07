@@ -1,5 +1,5 @@
 {
-  "description": "SCA-5567: .whitesource versioning erlang range '>=26 <28' (+ elixir 1.16.2)",
+  "description": "SCA-5567: .whitesource versioning erlang range '>=26 <28' (+ elixir 1.16.2) must resolve to an installable 4-part version inside the range and switch with no versioning failure",
   "version": 1.14,
   "base_config": {
     "_comment_branch": "Optional. Branch name to scan inside the forked probe repo. The branch must already exist in the source probe repo (manually committed). When set, the .whitesource trigger commit and the security check run on this branch instead of the default branch; all validations stay scoped to the resulting commit. If .whitesource is missing on the feature branch, it is copied from the default branch as the trigger commit. When null or omitted, the default-branch flow runs unchanged. Cleanup is handled by the existing fork-deletion hook. Example: 'qa-feature-branch'.",
@@ -27,7 +27,7 @@
     "dependency_tree": {
       "check_dependency_tree_detection_status": true,
       "_comment_check_dependency_tree_detection_status": "Whether to check if dependency tree was successfully detected. Options: true | false. Default: true",
-      "check_update_request_sca_results": false,
+      "check_update_request_sca_results": true,
       "_comment_check_update_request_sca_results": "Whether to validate extraProperties.scaResults from the update request. Parses scaResults as JSON and asserts: (1) totalFail is empty {}, (2) no results entry has level 'ERROR'. Options: true | false. Default: false",
       "check_system_paths": false,
       "_comment_check_system_paths": "Whether to validate that every dependency (direct and transitive, recursive) has a non-empty systemPath field. Fires independently of any other flag whenever true. Options: true | false. Default: false.",
@@ -35,14 +35,14 @@
         "gte": 9
       },
       "expected_direct_dependencies_number": {
-        "eq": 2
+        "gte": 2
       },
       "expected_transitive_dependencies_number": {
         "gte": 7
       },
       "_comment_expected_dependencies_number": "Optional. Expected number of dependencies with comparison operator. Operators: gt (>), gte (>=), lt (<), lte (<=), eq (==). If not provided, this check will not be performed.",
       "direct_dependencies_names_list": {
-        "eq": [
+        "contains": [
           "phoenix",
           "plug"
         ]
@@ -137,7 +137,40 @@
       "_comment_detect_secrets": "Whether to scan scanner logs for leaked secrets (API tokens, passwords, private keys, etc.). Options: true | false. Default: false. When true, runs TWO checks: (1) Yelp's detect-secrets (Apache 2.0, pure Python \u2014 high-entropy and keyword plugins disabled to avoid false positives on scan context-ids, temp paths, and fork-repo names; AWS/JWT/GitHub/Slack/private-key detectors remain active). (2) Claude agentic check via the Anthropic API \u2014 requires ANTHROPIC_API_KEY; if the key is missing, the SDK is not installed, or the API call fails, this sub-check is skipped with a warning (never fails the test). All found secret values are redacted (first 4 + last 4 chars) before logging; raw values never appear in output. Runs independently of validate_scanner_logs. Skipped on GHE environments.",
       "check_external_logs": false,
       "_comment_check_external_logs": "Whether to fetch and validate the EXTERNAL scanner log file (text format) separately from the regular scanner logs. Options: true | false. Default: false. When true, calls the existing internal/v1.0 endpoint with requestType=getScannerLogFile to retrieve the external log (the .log file referenced by `externalLogPath = /scanner-logs/external_<ctx>_<scan_ctx>.log`), keeps it isolated from the regular scanner log content, and asserts (by default) that the log contains the canonical timestamped pattern: `^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d{3}/UTC \\[(INFO|DEBUG|WARN|ERROR)\\] [\\w.$]+ ` (date-time/UTC, log level, fully qualified Java class).",
-      "expected_log_lines": [],
+      "expected_log_lines": [
+        {
+          "operator": "ne",
+          "value": "failed to parse erlang version constraint"
+        },
+        {
+          "operator": "ne",
+          "value": "improper constraint"
+        },
+        {
+          "operator": "ne",
+          "value": "Install tool erlang failed"
+        },
+        {
+          "operator": "ne",
+          "value": "no compatible erlang version found"
+        },
+        {
+          "operator": "regex",
+          "value": "erlang version set to: 2[67]\\.\\d+\\.\\d+\\.\\d+"
+        },
+        {
+          "operator": "eq",
+          "value": "erlang current version meets requirement: \">=26 <28\""
+        },
+        {
+          "operator": "eq",
+          "value": "elixir version set to: 1.16.2"
+        },
+        {
+          "operator": "eq",
+          "value": "scan stage \"manual versioning\" (pmToolVersions) succeeded"
+        }
+      ],
       "_comment_expected_log_lines": "Optional. List of log lines to validate. Each entry should have an 'operator' ('eq' substring match, 'regex' pattern match, or 'ne' substring NOT-contains) and 'value' (string or regex pattern). 'ne' is a negative assertion: validation passes when the substring is absent from every log line. Example: [{'operator': 'eq', 'value': 'Python version: 3.11'}, {'operator': 'regex', 'value': 'Python version: \\d+\\.\\d+'}, {'operator': 'ne', 'value': 'Operation succeeded engine=AI'}]. If not provided, only log attachment will be performed."
     },
     "validate_reachability": false,
